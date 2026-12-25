@@ -73,7 +73,7 @@ import app.morphe.extension.shared.requests.TrustedGoogleMedia;
  * 4. Expanded Switch Rows & "Choose an account" Bottom Sheet Rows (smooth 60/120fps, pre-warmed RAM cache)
  */
 public final class GooglePhotosAccountAvatar {
-    private static final String ACCOUNT_TYPE = "app.revanced";
+    private static final String ACCOUNT_TYPE = "app.morphe";
     private static final String PROFILE_TOKEN_TYPE = "oauth2:openid";
     private static final String USER_INFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
     public static final String NO_ACCOUNT_SENTINEL = "NO_ACCOUNT";

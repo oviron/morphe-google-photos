@@ -2044,7 +2044,7 @@ public class LocalCreationDownloader {
         if (context == null) return null;
         try {
             AccountManager am = AccountManager.get(context);
-            Account[] accounts = am.getAccountsByType("app.revanced");
+            Account[] accounts = am.getAccountsByType("app.morphe");
             if (accounts == null || accounts.length == 0) {
                 accounts = am.getAccountsByType("com.google");
             }
@@ -2112,7 +2112,7 @@ public class LocalCreationDownloader {
             AccountManager am = AccountManager.get(context);
             if (am != null) {
                 am.invalidateAuthToken("com.google", token);
-                am.invalidateAuthToken("app.revanced", token);
+                am.invalidateAuthToken("app.morphe", token);
             }
         } catch (Throwable ignored) {}
     }
