@@ -1011,7 +1011,7 @@ public final class MediaExportEngine {
         synchronized (trashLock) {
             for (ExportSessionLedger.Entry e : all) {
                 if (e.status == ExportSessionLedger.ItemStatus.PUBLISHED
-                        && !e.isTrashed
+                        && !e.isTrashed && !e.usedThumbFallback && e.dedupTagged
                         && e.publishedUri != null && !e.publishedUri.isEmpty()
                         && !awaitingReupload.contains(e)
                         && !pendingTrashBatch.contains(e)) {

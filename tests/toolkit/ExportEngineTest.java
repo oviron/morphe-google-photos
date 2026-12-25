@@ -260,6 +260,11 @@ public final class ExportEngineTest {
             engine.executeBlocking();
             check(StorageScanner.trashedItems.isEmpty(),
                     "Resumed session leaked dedupTagged=false item into Safe Offload trash batch: " + StorageScanner.trashedItems.size());
+            // The background pass follows the same rule, even if the copy looks uploaded.
+            StorageScanner.verifiedReuploadDedupKeys.add("dk_bin");
+            engine.verifyPendingSafeOffloadOnce();
+            check(StorageScanner.trashedItems.isEmpty(),
+                    "Background pass leaked dedupTagged=false item into Safe Offload trash batch: " + StorageScanner.trashedItems.size());
 
             // ------------------------------------------------------------------
             // Scenario 2: 401 token refresh -> 200 OK, plus 416 full restart recovery
