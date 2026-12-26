@@ -43,6 +43,63 @@ private fun Method.fieldRefs(): Sequence<FieldReference> =
         ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
         ?: emptySequence()
 
+internal data class UploadSchedulerSymbols(
+    val attribution: String,
+    val options: String,
+    val scheduler: String,
+    val scheduleMethod: String,
+    val cancelMethod: String,
+    val cancellation: String,
+)
+
+/**
+ * Resolves Photos' manual upload scheduler and the types its methods take.
+ *
+ * The attribution enum is read from the options constructor: Photos 8.4.0 also has a server-side
+ * enum with the same constant names. The service locator only knows the scheduler by its interface,
+ * so interfaces are searched before implementations.
+ */
+internal fun resolveUploadSchedulerSymbols(classes: Map<String, ClassDef>): UploadSchedulerSymbols? {
+    fun hasEnumConstant(type: String, constant: String) =
+        classes[type]?.methods?.any { it.name == "<clinit>" && it.stringConstants().contains(constant) } == true
+
+    var attribution = ""
+    val options = classes.values.firstOrNull { cd ->
+        val ctor = cd.methods.firstOrNull { m ->
+            m.name == "<init>" &&
+                m.parameterTypes.size == 7 &&
+                m.parameterTypes.drop(1).map { it.toString() } == listOf("Z", "Z", "I", "Z", "Z", "I") &&
+                hasEnumConstant(m.parameterTypes[0].toString(), "MANUAL_BACKUP")
+        } ?: return@firstOrNull false
+        attribution = ctor.parameterTypes[0].toString()
+        cd.methods.any { m ->
+            m.name == "toString" && m.stringConstants().any { it.contains("UploadRequestOptions(uploadAttribution=") }
+        }
+    }?.type ?: return null
+
+    for (cd in classes.values.sortedByDescending { Modifier.isInterface(it.accessFlags) }) {
+        val schedule = cd.methods.firstOrNull { m ->
+            m.returnType == "J" &&
+                m.parameterTypes.map { it.toString() } == listOf("I", "Ljava/util/Collection;", options)
+        } ?: continue
+        val cancel = cd.methods.firstOrNull { m ->
+            m.returnType == "V" &&
+                m.parameterTypes.size == 4 &&
+                m.parameterTypes.take(3).map { it.toString() } == listOf("I", "Ljava/util/Collection;", "Z") &&
+                hasEnumConstant(m.parameterTypes[3].toString(), "CANCELLED_BY_USER")
+        } ?: continue
+        return UploadSchedulerSymbols(
+            attribution = attribution,
+            options = options,
+            scheduler = cd.type,
+            scheduleMethod = schedule.name,
+            cancelMethod = cancel.name,
+            cancellation = cancel.parameterTypes[3].toString(),
+        )
+    }
+    return null
+}
+
 /**
  * Dynamically resolves obfuscated Google Photos internal symbols at patch time
  * against the exact APK being patched and binds them into [ToolkitBindings].
@@ -654,57 +711,16 @@ val toolkitBindingsPatch = bytecodePatch(
         }
 
         // 16. Manual Backup Upload Scheduler & DedupKey (StartBackgroundUpload / CancelBackgroundUpload)
-        val uploadAttrDesc = allClasses.values.firstOrNull { cd ->
-            cd.methods.any { m ->
-                m.name == "<clinit>" &&
-                    m.stringConstants().contains("MANUAL_BACKUP") &&
-                    m.stringConstants().contains("UNIDENTIFIED_PRIORITY_UPLOAD")
-            }
-        }?.type
-        if (!uploadAttrDesc.isNullOrEmpty()) {
-            bind("getUploadAttributionClass", descriptorToClassName(uploadAttrDesc))
-            val uploadOptionsDesc = allClasses.values.firstOrNull { cd ->
-                cd.methods.any { m -> m.name == "toString" && m.stringConstants().any { it.contains("UploadRequestOptions(uploadAttribution=") } } &&
-                    cd.methods.any { m ->
-                        m.name == "<init>" && m.parameters.size == 7 &&
-                            m.parameters[0].type == uploadAttrDesc &&
-                            m.parameters[1].type == "Z" &&
-                            m.parameters[2].type == "Z" &&
-                            m.parameters[3].type == "I" &&
-                            m.parameters[4].type == "Z" &&
-                            m.parameters[5].type == "Z" &&
-                            m.parameters[6].type == "I"
-                    }
-            }?.type
-            if (!uploadOptionsDesc.isNullOrEmpty()) {
-                bind("getUploadOptionsClass", descriptorToClassName(uploadOptionsDesc))
-                outerSched@ for (cd in allClasses.values) {
-                    val schedMethod = cd.methods.firstOrNull { m ->
-                        m.parameters.size == 3 &&
-                            m.parameters[0].type == "I" &&
-                            m.parameters[1].type == "Ljava/util/Collection;" &&
-                            m.parameters[2].type == uploadOptionsDesc &&
-                            m.returnType == "J"
-                    } ?: continue
-                    val cancelMethod = cd.methods.firstOrNull { m ->
-                        m.parameters.size == 4 &&
-                            m.parameters[0].type == "I" &&
-                            m.parameters[1].type == "Ljava/util/Collection;" &&
-                            m.parameters[2].type == "Z" &&
-                            m.parameters[3].type.startsWith("L") &&
-                            m.returnType == "V" &&
-                            (allClasses[m.parameters[3].type]?.methods?.any { cm ->
-                                cm.name == "<clinit>" && cm.stringConstants().contains("CANCELLED_BY_USER")
-                            } == true)
-                    } ?: continue
-                    bind("getUploadSchedulerClass", descriptorToClassName(cd.type))
-                    bind("getUploadScheduleMethod", schedMethod.name)
-                    bind("getUploadCancelMethod", cancelMethod.name)
-                    bind("getUploadCancellationClass", descriptorToClassName(cancelMethod.parameters[3].type))
-                    break@outerSched
-                }
-            }
-        }
+        val upload = resolveUploadSchedulerSymbols(allClasses)
+        bind("getUploadAttributionClass", descriptorToClassName(upload?.attribution))
+        bind("getUploadOptionsClass", descriptorToClassName(upload?.options))
+        bind("getUploadSchedulerClass", descriptorToClassName(upload?.scheduler))
+        bind("getUploadScheduleMethod", upload?.scheduleMethod)
+        bind("getUploadCancelMethod", upload?.cancelMethod)
+        bind("getUploadCancellationClass", descriptorToClassName(upload?.cancellation))
+
+        var dedupKeyDesc: String? = null
+        var dedupKeyFactory: String? = null
         outerDedup@ for (cd in allClasses.values) {
             val hasNullMsg = cd.methods.any { m ->
                 m.name == "<init>" && m.parameters.size == 1 && m.parameters[0].type == "Ljava/lang/String;" &&
@@ -718,11 +734,13 @@ val toolkitBindingsPatch = bytecodePatch(
                     m.returnType == cd.type
             }
             if (factoryMethod != null) {
-                bind("getDedupKeyClass", descriptorToClassName(cd.type))
-                bind("getDedupKeyFactoryMethod", factoryMethod.name)
+                dedupKeyDesc = cd.type
+                dedupKeyFactory = factoryMethod.name
                 break@outerDedup
             }
         }
+        bind("getDedupKeyClass", descriptorToClassName(dedupKeyDesc))
+        bind("getDedupKeyFactoryMethod", dedupKeyFactory)
 
         logger.info("Bound Toolkit symbols dynamically for target APK (serviceLocator=$serviceLocatorClass#$serviceLocatorMethod)")
         setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/patches/toolkit/ToolkitBindings;")

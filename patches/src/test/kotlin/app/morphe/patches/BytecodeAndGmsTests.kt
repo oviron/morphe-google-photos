@@ -15,7 +15,9 @@ import app.morphe.patches.googlephotos.misc.engine.storyFontsAndMemoriesPatch
 import app.morphe.patches.googlephotos.misc.features.pixelXlBuildInfo
 import app.morphe.patches.googlephotos.misc.features.spoofFeaturesPatch
 import app.morphe.patches.googlephotos.misc.flags.floatingTabBarPatch
+import app.morphe.patches.googlephotos.misc.flags.UploadSchedulerSymbols
 import app.morphe.patches.googlephotos.misc.flags.phenotypeFlagsPatch
+import app.morphe.patches.googlephotos.misc.flags.resolveUploadSchedulerSymbols
 import app.morphe.patches.googlephotos.misc.flags.settingsPatch
 import app.morphe.patches.googlephotos.misc.flags.toolkitBindingsPatch
 import app.morphe.patches.googlephotos.misc.gms.findDeadLowRegistersAt
@@ -38,6 +40,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -60,6 +63,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutablePackedSwit
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableSwitchElement
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -522,5 +526,66 @@ class BytecodeAndGmsTests {
             ),
         )
         assertFalse(ReturnVoidSafety.isParameterSafeAt(wideClobbered, 1, 1))
+    }
+
+    private fun classWith(type: String, flags: Int, vararg methods: ImmutableMethod) =
+        ImmutableClassDef(type, flags, "Ljava/lang/Object;", null, null, null, null, methods.toList())
+
+    private fun methodWith(
+        type: String,
+        name: String,
+        params: List<String>,
+        returnType: String,
+        vararg strings: String,
+    ) = ImmutableMethod(
+        type,
+        name,
+        params.map { ImmutableMethodParameter(it, null, null) },
+        returnType,
+        AccessFlags.PUBLIC.value,
+        null,
+        null,
+        ImmutableMethodImplementation(
+            params.size + 2,
+            strings.map { ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(it)) } +
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            emptyList(),
+            null,
+        ),
+    )
+
+    @Test
+    fun `upload scheduler resolves past the server enum and prefers the interface`() {
+        // Class order as in Photos 8.4.0: the implementation and the server enum come first.
+        val attributionStrings = arrayOf("UNIDENTIFIED_PRIORITY_UPLOAD", "MANUAL_BACKUP")
+        val public = AccessFlags.PUBLIC.value
+        fun scheduler(type: String, flags: Int) = classWith(
+            type,
+            flags,
+            methodWith(type, "a", listOf("I", "Ljava/util/Collection;", "Lubd;"), "J"),
+            methodWith(type, "h", listOf("I", "Ljava/util/Collection;", "Z", "Lufa;"), "V"),
+        )
+        val classes = listOf(
+            scheduler("Luhv;", public),
+            classWith("Lczlj;", public, methodWith("Lczlj;", "<clinit>", emptyList(), "V", *attributionStrings)),
+            scheduler("Lubc;", public or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value),
+            classWith(
+                "Lubd;",
+                public,
+                methodWith("Lubd;", "<init>", emptyList(), "V"),
+                methodWith("Lubd;", "<init>", listOf("Luev;", "Z", "Z", "I", "Z", "Z", "I"), "V"),
+                methodWith(
+                    "Lubd;", "toString", emptyList(), "Ljava/lang/String;", "UploadRequestOptions(uploadAttribution=",
+                ),
+            ),
+            classWith("Luev;", public, methodWith("Luev;", "<clinit>", emptyList(), "V", *attributionStrings)),
+            classWith("Lufa;", public, methodWith("Lufa;", "<clinit>", emptyList(), "V", "CANCELLED_BY_USER")),
+        ).associateBy { it.type }
+
+        assertEquals(
+            UploadSchedulerSymbols("Luev;", "Lubd;", "Lubc;", "a", "h", "Lufa;"),
+            resolveUploadSchedulerSymbols(classes),
+        )
+        assertNull(resolveUploadSchedulerSymbols(classes - "Lubd;"))
     }
 }
