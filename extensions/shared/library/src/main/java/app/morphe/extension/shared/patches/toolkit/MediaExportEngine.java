@@ -174,7 +174,7 @@ public final class MediaExportEngine {
             String path = matchedPaths.get(e.item);
             if (path != null) {
                 e.publishedUri = path;
-                e.bytesDownloaded = e.expectedBytes > 0L ? e.expectedBytes : new File(path).length();
+                e.bytesDownloaded = new File(path).length();
                 e.dedupTagged = true;
                 e.usedThumbFallback = false;
                 e.isTrashed = false;
@@ -193,8 +193,7 @@ public final class MediaExportEngine {
             boolean hasPendingOffload = false;
             if (ledger.deleteFromCloudAfter) {
                 for (ExportSessionLedger.Entry e : ledger.getAllEntriesCopy()) {
-                    if (e.status == ExportSessionLedger.ItemStatus.PUBLISHED
-                            && !e.isTrashed && !e.usedThumbFallback && e.dedupTagged) {
+                    if (e.isOffloadCandidate()) {
                         hasPendingOffload = true;
                         break;
                     }
@@ -234,11 +233,12 @@ public final class MediaExportEngine {
             ledger.state = ExportSessionLedger.SessionState.PAUSED;
             ledger.pauseReason = activePauseReason;
             statusBannerNote = activePauseReason;
+            ledger.save(true);
         }
         synchronized (queueLock) {
             queueLock.notifyAll();
         }
-        withdrawActiveManualUploads();
+        stopOffload();
         notifyProgress();
     }
 
@@ -249,12 +249,30 @@ public final class MediaExportEngine {
             activePauseReason = "Cancelled by user";
             statusBannerNote = "Cancelling...";
             ledger.state = ExportSessionLedger.SessionState.CANCELLED;
+            ledger.save(true);
         }
         synchronized (queueLock) {
             queueLock.notifyAll();
         }
-        withdrawActiveManualUploads();
+        stopOffload();
         notifyProgress();
+    }
+
+    /** A paused, cancelled or cleared session must neither upload copies nor trash originals. */
+    private boolean isOffloadStopped() {
+        return stopRequested
+                || ledger.state == ExportSessionLedger.SessionState.IDLE
+                || ledger.state == ExportSessionLedger.SessionState.PAUSED
+                || ledger.state == ExportSessionLedger.SessionState.CANCELLED;
+    }
+
+    private void stopOffload() {
+        SafeOffloadJobService.cancelVerification(appContext);
+        synchronized (trashLock) {
+            awaitingReupload.clear();
+            pendingTrashBatch.clear();
+        }
+        withdrawActiveManualUploads();
     }
 
     private void withdrawActiveManualUploads() {
@@ -273,6 +291,7 @@ public final class MediaExportEngine {
     public void clearSession() {
         synchronized (controlLock) {
             stopCurrentRunSync();
+            stopOffload();
             ledger.clearFinishedLedger();
             statusBannerNote = "";
             currentSpeedMBs = 0.0;
@@ -333,8 +352,7 @@ public final class MediaExportEngine {
                     if (e.status == ExportSessionLedger.ItemStatus.PENDING) {
                         if (e.isLarge) largePending.add(e);
                         else smallPending.add(e);
-                    } else if (e.status == ExportSessionLedger.ItemStatus.PUBLISHED
-                            && ledger.deleteFromCloudAfter && !e.isTrashed && !e.usedThumbFallback && e.dedupTagged) {
+                    } else if (ledger.deleteFromCloudAfter && e.isOffloadCandidate()) {
                         unTrashedPublished.add(e);
                     }
                 }
@@ -408,10 +426,10 @@ public final class MediaExportEngine {
                 tickerThread.join(1000L);
             } catch (InterruptedException ignored) {}
 
-            // Verify any remaining Safe Offload re-uploads and flush confirmed trash batches.
+            // Verify any remaining Safe Offload re-uploads and flush confirmed trash batches. Reads the
+            // ledger again: a pause resumed before this run ended has emptied the queues.
             if (ledger.deleteFromCloudAfter) {
-                verifyAwaitingReuploads();
-                flushTrashBatch(true);
+                verifyPendingSafeOffloadOnce();
             }
             return finishSessionState();
         } finally {
@@ -666,11 +684,7 @@ public final class MediaExportEngine {
             statusBannerNote = "";
             ledger.markDirty();
 
-            if (ledger.deleteFromCloudAfter
-                    && !entry.usedThumbFallback
-                    && entry.dedupTagged
-                    && committedBytes > 0L
-                    && (entry.item.sizeBytes <= 0L || committedBytes >= entry.item.sizeBytes * 0.9)) {
+            if (ledger.deleteFromCloudAfter && entry.isOffloadCandidate()) {
                 enqueueForReuploadVerification(entry);
             }
         } catch (Throwable t) {
@@ -920,6 +934,7 @@ public final class MediaExportEngine {
     }
 
     private void verifyAwaitingReuploads() {
+        if (isOffloadStopped()) return;
         List<ExportSessionLedger.Entry> snapshot;
         synchronized (trashLock) {
             if (awaitingReupload.isEmpty()) return;
@@ -987,6 +1002,12 @@ public final class MediaExportEngine {
             }
         }
 
+        // Stopped while this pass was running: withdraw what it has just scheduled.
+        if (isOffloadStopped()) {
+            stopOffload();
+            return;
+        }
+
         synchronized (trashLock) {
             hasRemainingAwaiting = !awaitingReupload.isEmpty();
         }
@@ -1003,16 +1024,14 @@ public final class MediaExportEngine {
      * @return {@code true} if items still remain awaiting upload confirmation or trash retry.
      */
     public boolean verifyPendingSafeOffloadOnce() {
-        if (!ledger.deleteFromCloudAfter) {
+        if (!ledger.deleteFromCloudAfter || isOffloadStopped()) {
             SafeOffloadJobService.cancelVerification(appContext);
             return false;
         }
         List<ExportSessionLedger.Entry> all = ledger.getAllEntriesCopy();
         synchronized (trashLock) {
             for (ExportSessionLedger.Entry e : all) {
-                if (e.status == ExportSessionLedger.ItemStatus.PUBLISHED
-                        && !e.isTrashed && !e.usedThumbFallback && e.dedupTagged
-                        && e.publishedUri != null && !e.publishedUri.isEmpty()
+                if (e.isOffloadCandidate()
                         && !awaitingReupload.contains(e)
                         && !pendingTrashBatch.contains(e)) {
                     awaitingReupload.add(e);
@@ -1027,7 +1046,7 @@ public final class MediaExportEngine {
     }
 
     private void flushTrashBatch(boolean finalFlush) {
-        while (true) {
+        while (!isOffloadStopped()) {
             List<ExportSessionLedger.Entry> batchToFlush = null;
             synchronized (trashLock) {
                 if (!pendingTrashBatch.isEmpty()

@@ -2173,10 +2173,7 @@ public class StorageScanner {
         try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
                 dbf.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)) {
             if (!hasTable(db, "remote_media") || !hasTable(db, "local_media")) return verified;
-            boolean hasQuotaCol = hasColumn(db, "remote_media", "quota_charged_bytes");
-            boolean hasTrashCol = hasColumn(db, "remote_media", "trash_timestamp");
-            String quotaFilter = hasQuotaCol ? "AND (quota_charged_bytes IS NULL OR quota_charged_bytes = 0) " : "";
-            String trashFilter = hasTrashCol ? "AND (trash_timestamp IS NULL OR trash_timestamp = 0) " : "";
+            String confirmedCopyQuery = ToolkitBatchPlanner.confirmedCopyQuery(col -> hasColumn(db, "remote_media", col));
 
             for (java.util.Map.Entry<String, String> pair : origDedupToPublishedUri.entrySet()) {
                 String origDedup = pair.getKey();
@@ -2194,10 +2191,7 @@ public class StorageScanner {
 
                 if (copyDedup == null || copyDedup.isEmpty() || copyDedup.equals(origDedup)) continue;
 
-                try (Cursor rc = db.rawQuery(
-                        "SELECT 1 FROM remote_media WHERE dedup_key = ? AND state = 0 "
-                                + trashFilter + quotaFilter + "LIMIT 1",
-                        new String[]{copyDedup})) {
+                try (Cursor rc = db.rawQuery(confirmedCopyQuery, new String[]{copyDedup})) {
                     if (rc != null && rc.moveToFirst()) {
                         verified.add(origDedup);
                     }
