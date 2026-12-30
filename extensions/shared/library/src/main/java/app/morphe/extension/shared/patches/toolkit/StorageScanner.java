@@ -3486,6 +3486,12 @@ public class StorageScanner {
         }
     }
 
+    /** Loads a collection with the features its items are matched by, or without them if refused. */
+    private static List<?> loadMediaWithKeys(Context context, Object collection) {
+        List<?> loaded = loadMediaCollection(context, collection, resolveTrashFeatures(context));
+        return loaded.isEmpty() ? loadMediaCollection(context, collection) : loaded;
+    }
+
     private static List<?> loadTrashMediaItems(Context context, int accountId, List<MediaItem> items) {
         List<Object> result = new ArrayList<>();
         if (context == null || items == null || items.isEmpty()) return result;
@@ -3497,7 +3503,7 @@ public class StorageScanner {
                 return result;
             }
 
-            List<?> allTrashMedia = loadMediaCollection(context, trashCollectionRef);
+            List<?> allTrashMedia = loadMediaWithKeys(context, trashCollectionRef);
             if (allTrashMedia == null || allTrashMedia.isEmpty()) {
                 SafeLog.w("morphe: StorageScanner", "loadTrashMediaItems: Trash collection returned 0 items");
                 return result;
@@ -3566,9 +3572,8 @@ public class StorageScanner {
                 }
             }
 
-            // Fallback: If feature matching returned 0 but trash collection has items, take all items
-            if (result.isEmpty() && !allTrashMedia.isEmpty()) {
-                SafeLog.i("morphe: StorageScanner", "loadTrashMediaItems: feature matching empty, using all " + allTrashMedia.size() + " trash collection items");
+            if (result.isEmpty() && items.size() == allTrashMedia.size()) {
+                // The whole trash was picked, so there is nothing to tell apart.
                 result.addAll(allTrashMedia);
             }
         } catch (Throwable t) {
@@ -4132,7 +4137,7 @@ public class StorageScanner {
             }
 
             if (marsColl != null) {
-                List<?> allLoaded = loadMediaCollection(context, marsColl);
+                List<?> allLoaded = loadMediaWithKeys(context, marsColl);
                 if (allLoaded != null && !allLoaded.isEmpty()) {
                     Logger.printInfo(() -> "loadDirectMarsMedia: loaded " + allLoaded.size() + " items from MarsCollection");
                     if (items == null || items.isEmpty() || items.size() == allLoaded.size()) {
@@ -4155,9 +4160,6 @@ public class StorageScanner {
                             if (dKey != null && targetKeys.contains(dKey)) {
                                 matched.add(media);
                             }
-                        }
-                        if (matched.isEmpty()) {
-                            matched.addAll(allLoaded);
                         }
                     }
                 }
@@ -4741,7 +4743,7 @@ public class StorageScanner {
         try {
             Object collection = createAlbumCollection(context, accountId, albumMediaKey);
             if (collection != null) {
-                List<?> allLoaded = loadMediaCollection(context, collection);
+                List<?> allLoaded = loadMediaWithKeys(context, collection);
                 if (allLoaded != null && !allLoaded.isEmpty()) {
                     if (items.size() == allLoaded.size()) {
                         matched.addAll(allLoaded);
@@ -4763,9 +4765,6 @@ public class StorageScanner {
                             if (dKey != null && targetKeys.contains(dKey)) {
                                 matched.add(media);
                             }
-                        }
-                        if (matched.isEmpty()) {
-                            matched.addAll(allLoaded);
                         }
                     }
                 }

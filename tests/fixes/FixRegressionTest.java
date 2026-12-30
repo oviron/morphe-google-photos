@@ -911,6 +911,18 @@ public final class FixRegressionTest {
             }
         }
 
+        checks++;
+        for (String loader : new String[]{"loadTrashMediaItems(", "loadDirectMarsMedia(", "loadAlbumMediaItems("}) {
+            int from = scanner.indexOf("private static List<?> " + loader);
+            int to = from >= 0 ? scanner.indexOf("\n    }\n", from) : -1;
+            if (to < 0 || !scanner.substring(from, to).contains("loadMediaWithKeys(")) {
+                issues.add("StorageScanner." + loader + ") must load the features its items are matched by");
+            } else if (scanner.substring(from, to).contains("atched.isEmpty()")
+                    || scanner.substring(from, to).contains("using all ")) {
+                issues.add("StorageScanner." + loader + ") must not act on the whole collection when no picked item matches");
+            }
+        }
+
         // 3. ExportQueueDialog: must not construct MediaExportEngine / parse queue JSON synchronously on UI thread
         String queueDialog = Files.readString(
                 repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/toolkit/ExportQueueDialog.java"),
