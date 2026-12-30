@@ -891,7 +891,6 @@ public final class FixRegressionTest {
         int loadStart = scanner.indexOf("private static List<?> loadCoreMediaItems(");
         int loadEnd = loadStart >= 0 ? scanner.indexOf("syncPendingLocalTrash(", loadStart) : -1;
         if (loadStart >= 0 && loadEnd > loadStart
-                && !scanner.substring(loadStart, loadEnd).contains("TRASH_PROVIDER_CLASSES")
                 && !scanner.substring(loadStart, loadEnd).contains("resolveTrashFeatures")) {
             issues.add("StorageScanner.loadCoreMediaItems loads media without Photos' trash features request (causes MoveToTrashActionWrapper NPE)");
         }
@@ -905,6 +904,10 @@ public final class FixRegressionTest {
             String trashBody = trashEnd > trashStart ? scanner.substring(trashStart, trashEnd) : scanner.substring(trashStart);
             if (!trashBody.contains("splitting(") && !trashBody.contains("TrashLoads") && !trashBody.contains("bisect")) {
                 issues.add("StorageScanner.executeOnlineTrashTask does not split/bisect partially rejected trash chunks (one missing key fails 100 items)");
+            }
+            checks++;
+            if (!trashBody.contains("rMethod.invoke(null, accountId, localIds, chunkDedupKeys,")) {
+                issues.add("StorageScanner.executeOnlineTrashTask must pass dedup keys as the server keys of MoveToTrashAction");
             }
         }
 

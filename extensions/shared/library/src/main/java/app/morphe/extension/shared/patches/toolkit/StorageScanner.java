@@ -2839,15 +2839,18 @@ public class StorageScanner {
 
     private static Object resolveTrashFeatures(Context context) {
         resolveCoreLoader();
-        for (String name : ToolkitMappings.TRASH_PROVIDER_CLASSES) {
-            Class<?> c = ReflectionCache.findClassOrNull(name);
-            if (c != null) {
-                try {
-                    Object fVal = c.getField("a").get(null);
-                    if (fVal != null) return fVal;
-                } catch (Throwable ignored) {}
-            }
+        // The obfuscated names below belong to other classes in other Photos versions, so a field
+        // counts only when it holds a features request.
+        Class<?> requestType = ReflectionCache.findClassOrNull(ToolkitBindings.getFeaturesRequestClass());
+        if (requestType == null && sDefaultFeaturesRequest != null) {
+            requestType = sDefaultFeaturesRequest.getClass();
         }
+        Object request = ToolkitBindings.staticFieldOfType(requestType, ToolkitBindings.pairCandidates(
+                ToolkitBindings.getTrashFeaturesClass(),
+                ToolkitBindings.getTrashFeaturesField(),
+                ToolkitMappings.TRASH_FEATURES_FIELDS));
+        if (request != null) return request;
+        SafeLog.w("morphe: StorageScanner", "Photos' trash features request not found, building one");
         return buildCoreFeaturesRequest(context);
     }
 
@@ -3191,7 +3194,9 @@ public class StorageScanner {
                     }
                     List<String> chunkDedupKeys = new ArrayList<>(uniqueChunkDedupKeys);
 
-                    if (!chunkMediaKeys.isEmpty() || !chunkDedupKeys.isEmpty()) {
+                    // The server request goes by dedup key: without one the action reports success and
+                    // sends nothing.
+                    if (!chunkDedupKeys.isEmpty()) {
                         Class<?> bjirClass = null;
                         Method rMethod = null;
                         String boundTrashMethod = ToolkitBindings.getMoveToTrashActionMethod();
@@ -3224,12 +3229,11 @@ public class StorageScanner {
                         Collection<String> keyStrings = !chunkMediaKeys.isEmpty() ? chunkMediaKeys : chunkDedupKeys;
                         Collection<?> localIds = buildLocalIdCollection(keyStrings);
 
-                        Collection<?> col1 = localIds;
-                        Collection<String> col2 = chunkMediaKeys; // Remote media keys for PhotosDeleteItemsRequest
-                        Collection<String> col3 = chunkDedupKeys; // Dedup keys for local tombstone
-                        Collection<?> col4 = localIds;
-
-                        Object bjirAction = rMethod.invoke(null, accountId, col1, col2, col3, col4, cjizSource);
+                        // Same order as Photos' own call: local ids, dedup keys for
+                        // PhotosDeleteItemsRequest, ids of the collections the items are in (not
+                        // known here), local ids.
+                        Object bjirAction = rMethod.invoke(null, accountId, localIds, chunkDedupKeys,
+                                Collections.emptyList(), localIds, cjizSource);
 
                         // 1. Try ActionWrapper execution (official ActionQueue mechanism in Google Photos)
                         try {

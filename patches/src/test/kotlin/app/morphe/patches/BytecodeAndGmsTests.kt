@@ -17,6 +17,8 @@ import app.morphe.patches.googlephotos.misc.features.spoofFeaturesPatch
 import app.morphe.patches.googlephotos.misc.flags.floatingTabBarPatch
 import app.morphe.patches.googlephotos.misc.flags.UploadSchedulerSymbols
 import app.morphe.patches.googlephotos.misc.flags.phenotypeFlagsPatch
+import app.morphe.patches.googlephotos.misc.flags.isDedupKeyFeatureLabel
+import app.morphe.patches.googlephotos.misc.flags.resolveTrashFeaturesField
 import app.morphe.patches.googlephotos.misc.flags.resolveUploadSchedulerSymbols
 import app.morphe.patches.googlephotos.misc.flags.settingsPatch
 import app.morphe.patches.googlephotos.misc.flags.toolkitBindingsPatch
@@ -587,5 +589,28 @@ class BytecodeAndGmsTests {
             resolveUploadSchedulerSymbols(classes),
         )
         assertNull(resolveUploadSchedulerSymbols(classes - "Lubd;"))
+    }
+
+    @Test
+    fun `trash features come from the public field of the move-to-trash provider`() {
+        val public = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        val private = AccessFlags.PRIVATE.value or AccessFlags.STATIC.value
+        fun field(name: String, type: String, flags: Int) = ImmutableField("Lpwm;", name, type, flags, null, null, null)
+        fun provider(vararg fields: ImmutableField) = ImmutableClassDef(
+            "Lpwm;", AccessFlags.PUBLIC.value, "Ljava/lang/Object;", listOf("Lbokd;"), null, null, fields.toList(), null,
+        )
+        // Photos 8.4.0: the provider's own requests c and d are private parts of a.
+        val current = provider(field("c", "Lzir;", private), field("b", "Lajhn;", public), field("a", "Lzir;", public))
+
+        assertEquals("Lpwm;" to "a", resolveTrashFeaturesField(current, "Lzir;"))
+        assertNull(resolveTrashFeaturesField(provider(field("c", "Lzir;", private)), "Lzir;"))
+        assertNull(resolveTrashFeaturesField(current, ""))
+        assertNull(resolveTrashFeaturesField(null, "Lzir;"))
+    }
+
+    @Test
+    fun `cached dedup key feature is not taken for the dedup key feature`() {
+        assertFalse(isDedupKeyFeatureLabel("CachedDedupKeyFeature(dedupKey="))
+        assertTrue(isDedupKeyFeatureLabel("DedupKeyFeature {dedupKey: "))
     }
 }
