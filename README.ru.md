@@ -5,25 +5,25 @@
 [English](README.md) · **Русский**
 
 <p>
-  <a href="https://github.com/oviron/morphe-google-photos/releases/latest"><img src="https://img.shields.io/github/v/release/oviron/morphe-google-photos?style=flat-square&color=3DDC84" alt="Release"></a>
-  <a href="https://github.com/oviron/morphe-google-photos/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/oviron/morphe-google-photos/build.yml?branch=main&style=flat-square&label=build" alt="Build"></a>
-  <img src="https://img.shields.io/badge/Google_Photos-8.3.0_%7C_8.4.0-162B3D?style=flat-square" alt="Google Photos 8.3.0 and 8.4.0">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2B6CB0?style=flat-square" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/oviron/morphe-google-photos/releases/latest"><img src="https://img.shields.io/github/v/release/oviron/morphe-google-photos?style=flat-square&color=3DDC84" alt="Последний релиз"></a>
+  <a href="https://github.com/oviron/morphe-google-photos/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/oviron/morphe-google-photos/build.yml?branch=main&style=flat-square&label=build" alt="Состояние сборки"></a>
+  <img src="https://img.shields.io/badge/Google_Photos-8.3.0_%7C_8.4.0-162B3D?style=flat-square" alt="Google Фото 8.3.0 и 8.4.0">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2B6CB0?style=flat-square" alt="Лицензия GPL-3.0"></a>
 </p>
 
 </div>
 
 # Morphe Google Photos (MGP)
 
-Набор патчей Morphe для **Google Фото** (`com.google.android.apps.photos`) на основе [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced). Патчи работают без root через MicroG, выдают телефон за Pixel при загрузке в облако, возвращают выбор папок для автозагрузки, добавляют инструменты для массовой работы с медиатекой, чёрную тему и экран настроек Morphe внутри приложения.
+Набор патчей Morphe для **Google Фото** (`com.google.android.apps.photos`) на основе [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced). Патчи работают без root через MicroG, выдают телефон за Pixel ради безлимитной загрузки в облако, возвращают выбор папок для автозагрузки, добавляют инструменты для массовой работы с медиатекой, чёрную тему и экран настроек Morphe внутри приложения.
 
-**Статус:** продолжение заброшенного проекта. Автор перевёл [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos) в архив на версии `v1.20.0`, этот репозиторий продолжает с неё. Проект не связан с Google и командой Morphe. Автор оригинала советует также [kasimeka/morphe-patches](https://github.com/kasimeka/morphe-patches) и [k4z3x0r/kazexor-patches](https://github.com/k4z3x0r/kazexor-patches).
+**Статус:** продолжение заброшенного проекта. Автор перевёл [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos) в архив на версии `v1.20.0`, этот репозиторий продолжает разработку с неё. Проект не связан с Google и командой Morphe. Автор оригинала советует также [kasimeka/morphe-patches](https://github.com/kasimeka/morphe-patches) и [k4z3x0r/kazexor-patches](https://github.com/k4z3x0r/kazexor-patches).
 
 Что изменилось после `v1.20.0` (подробнее - в [CHANGELOG.md](CHANGELOG.md), на английском):
 
 - работа с Morphe MicroG 8 (`app.morphe.android.gms`);
 - исправления Toolkit для Google Фото 8.4.0: перенос в корзину и запуск загрузки;
-- Safe Offload отправляет оригинал в корзину только после загрузки полной копии и останавливается по паузе и отмене;
+- Safe Offload отправляет оригинал в корзину только после загрузки полной копии и останавливается, если нажать паузу или отмену;
 - восстановление, снятие защиты и удаление из альбома затрагивают только выбранные фото.
 
 ## Установка
@@ -40,7 +40,7 @@
 
 ## Обновление и удаление
 
-Morphe Manager обновляет патчи из этого источника; чтобы получить их, пропатчите приложение заново. Для удаления снесите пропатченное приложение и удалите источник в Morphe Manager. Фото, которые уже загружены, остаются в вашем аккаунте Google.
+Morphe Manager обновляет патчи из этого источника; чтобы получить их, пропатчите приложение заново. Чтобы всё убрать, удалите пропатченное приложение и источник в Morphe Manager. Фото, которые уже загружены, остаются в вашем аккаунте Google.
 
 ## Патчи
 
