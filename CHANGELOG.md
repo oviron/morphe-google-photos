@@ -1,3 +1,30 @@
+## [1.20.3](https://github.com/oviron/morphe-google-photos/compare/v1.20.2...v1.20.3) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **Google Photos - Toolkit:** move to trash works on Photos 8.4.0
+* **Google Photos - Toolkit:** the fallback trash request sends dedup keys instead of media keys, which the server ignored while reporting success
+* **Google Photos - Toolkit:** restoring from trash, unlocking from Locked Folder and removing from an album act only on the picked photos
+* **Google Photos - Toolkit:** a photo that shares its dedup key with the kept copy is never marked as a duplicate
+
+## [1.20.2](https://github.com/oviron/morphe-google-photos/compare/v1.20.1...v1.20.2) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **Google Photos - Toolkit:** Safe Offload can start uploads on Photos 8.4.0 again
+* **Google Photos - Toolkit:** an original is trashed only after its copy is uploaded in full quality and is at least 90% of the original size
+* **Google Photos - Toolkit:** pausing or cancelling Safe Offload also stops the background job and trashing
+
+## [1.20.1](https://github.com/oviron/morphe-google-photos/releases/tag/v1.20.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **Google Photos - Toolkit:** the background Safe Offload pass no longer queues originals whose export is only a thumbnail or has no dedup tag
+
+### 🚀 Updated App Support
+
+* **Google Photos - Gms:** GmsCore support targets Morphe MicroG 8 (`app.morphe.android.gms`)
+
 ## [1.20.0](https://github.com/Akash-Sriram/morphe-google-photos/compare/v1.19.0...v1.20.0) (2026-12-12)
 
 ### 🐛 Bug Fixes
