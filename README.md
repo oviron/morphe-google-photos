@@ -1,28 +1,53 @@
+<div align="center">
+
+<a href="https://github.com/oviron/morphe-google-photos"><img src="https://raw.githubusercontent.com/oviron/oviron/main/brand/banner-morphe-google-photos.jpg" alt="Morphe Google Photos: Morphe patches for Google Photos" width="100%"></a>
+
+**English** · [Русский](README.ru.md)
+
+<p>
+  <a href="https://github.com/oviron/morphe-google-photos/releases/latest"><img src="https://img.shields.io/github/v/release/oviron/morphe-google-photos?style=flat-square&color=3DDC84" alt="Release"></a>
+  <a href="https://github.com/oviron/morphe-google-photos/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/oviron/morphe-google-photos/build.yml?branch=main&style=flat-square&label=build" alt="Build"></a>
+  <img src="https://img.shields.io/badge/Google_Photos-8.3.0_%7C_8.4.0-162B3D?style=flat-square" alt="Google Photos 8.3.0 and 8.4.0">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2B6CB0?style=flat-square" alt="License: GPL-3.0"></a>
+</p>
+
+</div>
+
 # Morphe Google Photos (MGP)
-
-[![Release](https://img.shields.io/github/v/release/Akash-Sriram/morphe-google-photos?label=Release&color=blue)](https://github.com/Akash-Sriram/morphe-google-photos/releases)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL%20v3.0-green.svg)](https://www.gnu.org/licenses/gpl-3.0)
-![Status: Archived](https://img.shields.io/badge/Status-Archived%20%2F%20Unmaintained-orange)
-
-> [!WARNING]
-> **Notice — Project Archived / No Longer Maintained**
->
-> Development on **Morphe Google Photos (MGP)** is paused indefinitely at [`v1.20.0`](https://github.com/Akash-Sriram/morphe-google-photos/releases/tag/v1.20.0) and this repository is now **archived** with no confirmed plans to resume maintenance.
->
-> For ongoing updates, newer Google Photos versions, and active development built on top of this feature set, please follow these active maintainers:
-> - **[kasimeka/morphe-patches](https://github.com/kasimeka/morphe-patches)**
-> - **[k4z3x0r/kazexor-patches](https://github.com/k4z3x0r/kazexor-patches)**
 
 **Morphe Google Photos (MGP)** is a modular patch suite for **Google Photos** (`com.google.android.apps.photos`), derived from [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced). It brings Pixel backup spoofing, non-root GmsCore/MicroG support, DCIM backup & timeline folder controls, a resumable batch media toolkit, Phenotype flag management, OLED dark theme, optional AI model seeding, and a Material 3 **Morphe Control Hub**.
 
-[🩹 Latest Patch Bundle (.mpp)](https://github.com/Akash-Sriram/morphe-google-photos/releases) &nbsp;&bull;&nbsp; [🧩 Full Patch Reference](PATCHES.md) &nbsp;&bull;&nbsp; [📖 Architecture Knowledge](docs/GOOGLE_PHOTOS_KNOWLEDGE.md) &nbsp;&bull;&nbsp; [⚙️ Commands Runbook](COMMANDS.md)
+**Status:** continued fork. [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos) was archived by its author at `v1.20.0`; this repository continues from there. Not affiliated with Google or the Morphe project. The author of the original also recommends [kasimeka/morphe-patches](https://github.com/kasimeka/morphe-patches) and [k4z3x0r/kazexor-patches](https://github.com/k4z3x0r/kazexor-patches).
+
+Changes since `v1.20.0` (details in the [changelog](CHANGELOG.md)):
+
+- works with Morphe MicroG 8 (`app.morphe.android.gms`);
+- Toolkit fixes for Google Photos 8.4.0: moving to trash and starting uploads;
+- Safe Offload trashes an original only after a full copy is uploaded, and stops when you pause or cancel it;
+- restoring, unlocking and removing from an album touch only the picked photos.
+
+## Install
+
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) and [Morphe MicroG 8](https://github.com/MorpheApp/MicroG-RE/releases/latest) on the phone.
+2. In Morphe Manager open **Sources**, tap **+** and add this address on the **Remote** tab, or open the [add-source link](https://morphe.software/add-source?github=oviron/morphe-google-photos) on the phone:
+   ```
+   github.com/oviron/morphe-google-photos
+   ```
+3. Leave **Pre-release patches** off for this source: the `dev` branch still holds old builds of the original project.
+4. Patch Google Photos `8.3.0.1032258758`, the recommended version, and install the result. With the default package name it installs next to the stock app as `app.morphe.android.apps.photos`.
+
+To patch `8.4.0.1038368332` (experimental), download `patches-<version>.mpp` from [Releases](https://github.com/oviron/morphe-google-photos/releases/latest), add it as a local source and turn on **Experimental app versions** for it.
+
+Morphe Manager updates the patches from this source; patch the app again to get them. To remove everything, uninstall the patched app and delete the source in Morphe Manager. Photos that are already backed up stay in your Google account.
+
+[🩹 Latest Patch Bundle (.mpp)](https://github.com/oviron/morphe-google-photos/releases) &nbsp;&bull;&nbsp; [🧩 Full Patch Reference](PATCHES.md) &nbsp;&bull;&nbsp; [📖 Architecture Knowledge](docs/GOOGLE_PHOTOS_KNOWLEDGE.md) &nbsp;&bull;&nbsp; [⚙️ Commands Runbook](COMMANDS.md)
 
 ---
 
 ## 🎯 Supported Google Photos Versions
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.20.0](https://github.com/Akash-Sriram/morphe-google-photos/releases/tag/v1.20.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**16 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.20.3](https://github.com/oviron/morphe-google-photos/releases/tag/v1.20.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**16 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
