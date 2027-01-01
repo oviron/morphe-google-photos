@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T16:33:55",
-  "description": "## [1.20.3](https://github.com/oviron/morphe-google-photos/compare/v1.20.2...v1.20.3) (2026-12-30)\n\n### \ud83d\udc1b Bug Fixes\n\n* **Google Photos - Toolkit:** move to trash works on Photos 8.4.0\n* **Google Photos - Toolkit:** the fallback trash request sends dedup keys instead of media keys, which the server ignored while reporting success\n* **Google Photos - Toolkit:** restoring from trash, unlocking from Locked Folder and removing from an album act only on the picked photos\n* **Google Photos - Toolkit:** a photo that shares its dedup key with the kept copy is never marked as a duplicate",
-  "download_url": "https://github.com/oviron/morphe-google-photos/releases/download/v1.20.3/patches-1.20.3.mpp",
+  "created_at": "2027-01-01T13:47:33",
+  "description": "## [1.20.4](https://github.com/oviron/morphe-google-photos/compare/v1.20.3...v1.20.4) (2027-01-01)\n\n### \ud83d\udc1b Bug Fixes\n\n* **Google Photos - Toolkit:** Safe Offload checks that the uploaded copy is still there right before its original is trashed, also when a failed request is retried",
+  "download_url": "https://github.com/oviron/morphe-google-photos/releases/download/v1.20.4/patches-1.20.4.mpp",
   "signature_download_url": "",
-  "version": "1.20.3"
+  "version": "1.20.4"
 }

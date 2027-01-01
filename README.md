@@ -23,7 +23,7 @@ Changes since `v1.20.0` (details in the [changelog](CHANGELOG.md)):
 
 - works with Morphe MicroG 8 (`app.morphe.android.gms`);
 - Toolkit fixes for Google Photos 8.4.0: moving to trash and starting uploads;
-- Safe Offload trashes an original only after a full copy is uploaded, and stops when you pause or cancel it;
+- Safe Offload trashes an original only after a full copy is uploaded and still there, and stops when you pause or cancel it;
 - restoring, unlocking and removing from an album touch only the picked photos.
 
 ## Install
@@ -47,7 +47,7 @@ Morphe Manager updates the patches from this source; patch the app again to get 
 ## 🎯 Supported Google Photos Versions
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.20.3](https://github.com/oviron/morphe-google-photos/releases/tag/v1.20.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**16 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.20.4](https://github.com/oviron/morphe-google-photos/releases/tag/v1.20.4)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**16 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

@@ -1,3 +1,9 @@
+## [1.20.4](https://github.com/oviron/morphe-google-photos/compare/v1.20.3...v1.20.4) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **Google Photos - Toolkit:** Safe Offload checks that the uploaded copy is still there right before its original is trashed, also when a failed request is retried
+
 ## [1.20.3](https://github.com/oviron/morphe-google-photos/compare/v1.20.2...v1.20.3) (2026-12-30)
 
 ### 🐛 Bug Fixes
