@@ -933,6 +933,17 @@ public final class MediaExportEngine {
         }
     }
 
+    private static java.util.Map<String, String> publishedUrisByOriginal(List<ExportSessionLedger.Entry> entries) {
+        java.util.Map<String, String> origToUri = new java.util.LinkedHashMap<>();
+        for (ExportSessionLedger.Entry e : entries) {
+            if (e.item.dedupKey != null && !e.item.dedupKey.isEmpty()
+                    && e.publishedUri != null && !e.publishedUri.isEmpty()) {
+                origToUri.put(e.item.dedupKey, e.publishedUri);
+            }
+        }
+        return origToUri;
+    }
+
     private void verifyAwaitingReuploads() {
         if (isOffloadStopped()) return;
         List<ExportSessionLedger.Entry> snapshot;
@@ -943,13 +954,7 @@ public final class MediaExportEngine {
         StorageScanner.AccountInfo account = ledger.toAccountInfo();
         if (account == null) return;
 
-        java.util.Map<String, String> origToUri = new java.util.LinkedHashMap<>();
-        for (ExportSessionLedger.Entry e : snapshot) {
-            if (e.item.dedupKey != null && !e.item.dedupKey.isEmpty()
-                    && e.publishedUri != null && !e.publishedUri.isEmpty()) {
-                origToUri.put(e.item.dedupKey, e.publishedUri);
-            }
-        }
+        java.util.Map<String, String> origToUri = publishedUrisByOriginal(snapshot);
         if (origToUri.isEmpty()) return;
 
         java.util.Set<String> verifiedKeys =
@@ -1064,9 +1069,38 @@ public final class MediaExportEngine {
         }
     }
 
-    private boolean commitTrashBatch(List<ExportSessionLedger.Entry> batch) {
+    /**
+     * Keeps only the entries whose uploaded copy is still there; the others wait for verification
+     * again. An entry may sit in the trash queue until a batch fills up or a failed request is
+     * retried, and its copy can be deleted meanwhile.
+     */
+    private List<ExportSessionLedger.Entry> keepStillVerified(StorageScanner.AccountInfo account,
+                                                              List<ExportSessionLedger.Entry> queued) {
+        java.util.Set<String> verifiedKeys = StorageScanner.findVerifiedReuploadDedupKeys(
+                appContext, account, publishedUrisByOriginal(queued));
+        List<ExportSessionLedger.Entry> verified = new ArrayList<>(queued.size());
+        // Stopped meanwhile: the queues are emptied and get rebuilt from the ledger on resume.
+        if (isOffloadStopped()) return verified;
+        boolean returned = false;
+        synchronized (trashLock) {
+            for (ExportSessionLedger.Entry e : queued) {
+                if (verifiedKeys.contains(e.item.dedupKey)) {
+                    verified.add(e);
+                } else if (!e.isTrashed && !awaitingReupload.contains(e)) {
+                    awaitingReupload.add(e);
+                    returned = true;
+                }
+            }
+        }
+        if (returned) SafeOffloadJobService.scheduleVerification(appContext);
+        return verified;
+    }
+
+    private boolean commitTrashBatch(List<ExportSessionLedger.Entry> queued) {
         StorageScanner.AccountInfo account = ledger.toAccountInfo();
-        if (account == null || batch.isEmpty()) return false;
+        if (account == null || queued.isEmpty()) return false;
+        List<ExportSessionLedger.Entry> batch = keepStillVerified(account, queued);
+        if (batch.isEmpty()) return true;
         List<StorageScanner.MediaItem> items = new ArrayList<>(batch.size());
         for (ExportSessionLedger.Entry e : batch) {
             items.add(e.item);

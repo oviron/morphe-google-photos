@@ -831,6 +831,29 @@ public final class ExportEngineTest {
                         (cancel ? "cancelSession()" : "pauseSession()") + " during verification must stop trashing");
             }
 
+            // An original queued for the trash stays when its copy is gone by the time of the request
+            StorageScanner.reset();
+            engine.clearSession();
+            java.util.Map<MediaItem, String> queuedItems = new java.util.LinkedHashMap<>();
+            queuedItems.put(remoteItem("dk_stale", "STALE.jpg", 32_768L, 32_768L, "image/jpeg"),
+                    offloadFile.getAbsolutePath());
+            queuedItems.put(remoteItem("dk_fresh", "FRESH.jpg", 32_768L, 32_768L, "image/jpeg"),
+                    offloadFile.getAbsolutePath());
+            engine.prepareOffloadFolderSession(acc, queuedItems);
+            StorageScanner.verifiedReuploadDedupKeys.addAll(Arrays.asList("dk_stale", "dk_fresh"));
+            StorageScanner.failTrashAction = true;
+            engine.executeBlocking();
+            StorageScanner.failTrashAction = false;
+            StorageScanner.verifiedReuploadDedupKeys.remove("dk_stale");
+            boolean stalePending = engine.verifyPendingSafeOffloadOnce();
+            checkAll(stalePending && StorageScanner.trashedItems.size() == 1
+                            && "dk_fresh".equals(StorageScanner.trashedItems.get(0).dedupKey)
+                            && ctx.getJobScheduler().scheduled.containsKey(SafeOffloadJobService.JOB_ID),
+                    "A retried trash request must leave out an original whose copy is gone");
+            StorageScanner.verifiedReuploadDedupKeys.add("dk_stale");
+            checkAll(!engine.verifyPendingSafeOffloadOnce() && StorageScanner.trashedItems.size() == 2,
+                    "An original left out of the trash must go once its copy is confirmed again");
+
             // A pause resumed before the run has ended must not lose already published items
             StorageScanner.reset();
             ROUTES.clear();
